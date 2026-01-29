@@ -12,6 +12,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.provider.MediaStore
 import androidx.core.app.NotificationCompat
+import com.samsung.android.contentintelligence.settings.AppPreferences
 
 class FileObserverService : Service() {
 
@@ -54,9 +55,16 @@ class FileObserverService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForeground(NOTIFICATION_ID, buildNotification())
+        AppPreferences.init(this)
         snapshot = queryCurrentFiles()
-        registerObserver()
-        handler.postDelayed(pollRunnable, POLL_INTERVAL_MS)
+
+        if (AppPreferences.contentObserverEnabled) {
+            registerObserver()
+        }
+        if (AppPreferences.pollingEnabled) {
+            handler.postDelayed(pollRunnable, POLL_INTERVAL_MS)
+        }
+
         ObserverState.setObserving(true)
         return START_STICKY
     }

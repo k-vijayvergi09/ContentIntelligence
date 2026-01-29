@@ -28,10 +28,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -51,6 +55,7 @@ import com.samsung.android.contentintelligence.observer.DetectionSource
 import com.samsung.android.contentintelligence.observer.FileChangeEvent
 import com.samsung.android.contentintelligence.observer.FileObserverService
 import com.samsung.android.contentintelligence.observer.ObserverState
+import com.samsung.android.contentintelligence.settings.AppPreferences
 import com.samsung.android.contentintelligence.ui.theme.ContentIntelligenceTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -77,6 +82,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        AppPreferences.init(this)
 
         if (hasRequiredPermissions() && Environment.isExternalStorageManager()) {
             startObserverService()
@@ -97,7 +103,10 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     onStopClick = { stopObserverService() },
-                    onClearClick = { ObserverState.clearEvents() }
+                    onClearClick = { ObserverState.clearEvents() },
+                    onSettingsClick = {
+                        startActivity(Intent(this, SettingsActivity::class.java))
+                    }
                 )
             }
         }
@@ -157,7 +166,8 @@ class MainActivity : ComponentActivity() {
 fun ObserverScreen(
     onStartClick: () -> Unit,
     onStopClick: () -> Unit,
-    onClearClick: () -> Unit
+    onClearClick: () -> Unit,
+    onSettingsClick: () -> Unit
 ) {
     val isObserving by ObserverState.isObserving.collectAsState()
     val events by ObserverState.events.collectAsState()
@@ -167,6 +177,14 @@ fun ObserverScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Content Intelligence") },
+                actions = {
+                    IconButton(onClick = onSettingsClick) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Settings"
+                        )
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
