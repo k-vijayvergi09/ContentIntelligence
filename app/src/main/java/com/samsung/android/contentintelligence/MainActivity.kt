@@ -8,7 +8,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -48,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.samsung.android.contentintelligence.observer.ChangeType
+import com.samsung.android.contentintelligence.observer.DetectionSource
 import com.samsung.android.contentintelligence.observer.FileChangeEvent
 import com.samsung.android.contentintelligence.observer.FileObserverService
 import com.samsung.android.contentintelligence.observer.ObserverState
@@ -58,14 +58,9 @@ import java.util.Locale
 
 class MainActivity : ComponentActivity() {
 
-    companion object {
-        private const val TAG = "MainActivity"
-    }
-
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
-        Log.d(TAG, "Permission results: $results")
         if (results.values.all { it }) {
             checkAllFilesAccessAndStart()
         }
@@ -74,7 +69,6 @@ class MainActivity : ComponentActivity() {
     private val allFilesAccessLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) {
-        Log.d(TAG, "All files access result: isManager=${Environment.isExternalStorageManager()}")
         if (Environment.isExternalStorageManager()) {
             startObserverService()
         }
@@ -140,7 +134,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestAllFilesAccess() {
-        Log.d(TAG, "Requesting MANAGE_EXTERNAL_STORAGE permission")
         val intent = Intent(
             Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
             Uri.parse("package:$packageName")
@@ -149,7 +142,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startObserverService() {
-        Log.d(TAG, "Starting FileObserverService")
         val intent = Intent(this, FileObserverService::class.java)
         startForegroundService(intent)
     }
@@ -312,6 +304,12 @@ fun EventCard(event: FileChangeEvent) {
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
+                        text = formatSource(event.detectionSource),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = sourceColor(event.detectionSource)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
                         text = formatTime(event.timestamp),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -325,4 +323,21 @@ fun EventCard(event: FileChangeEvent) {
 private fun formatTime(timestamp: Long): String {
     val sdf = SimpleDateFormat("hh:mm:ss a", Locale.getDefault())
     return sdf.format(Date(timestamp))
+}
+
+private fun formatSource(source: DetectionSource): String {
+    return when (source) {
+        DetectionSource.CONTENT_OBSERVER -> "via Observer"
+        DetectionSource.POLLING -> "via Polling"
+        DetectionSource.BOTH -> "via Both"
+    }
+}
+
+@Composable
+private fun sourceColor(source: DetectionSource): Color {
+    return when (source) {
+        DetectionSource.CONTENT_OBSERVER -> Color(0xFF9C27B0)
+        DetectionSource.POLLING -> Color(0xFF607D8B)
+        DetectionSource.BOTH -> Color(0xFF009688)
+    }
 }
