@@ -22,7 +22,10 @@ class FileObserverService : Service() {
         const val ACTION_STOP = "com.samsung.android.contentintelligence.ACTION_STOP"
         private const val CHANNEL_ID = "file_observer_channel"
         private const val NOTIFICATION_ID = 1
-        private const val OBSERVED_RELATIVE_PATH = "Download/"
+        private val OBSERVED_RELATIVE_PATHS = listOf(
+            "Download/",
+            "Android/media/com.whatsapp/WhatsApp/Media/"
+        )
         private const val POLL_INTERVAL_MS = 3000L
     }
 
@@ -92,7 +95,7 @@ class FileObserverService : Service() {
             "File Observer",
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Monitors Quick Share downloads folder"
+            description = "Monitors file changes"
         }
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(channel)
@@ -117,7 +120,7 @@ class FileObserverService : Service() {
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Content Intelligence")
-            .setContentText("Observing Quick Share downloads")
+            .setContentText("Observing file changes")
             .setSmallIcon(android.R.drawable.ic_menu_search)
             .setOngoing(true)
             .setContentIntent(contentIntent)
@@ -244,8 +247,10 @@ class FileObserverService : Service() {
             MediaStore.Files.FileColumns.SIZE,
             MediaStore.Files.FileColumns.DATE_MODIFIED
         )
-        val selection = "${MediaStore.Files.FileColumns.RELATIVE_PATH} LIKE ?"
-        val selectionArgs = arrayOf("$OBSERVED_RELATIVE_PATH%")
+        val selection = OBSERVED_RELATIVE_PATHS.joinToString(" OR ") {
+            "${MediaStore.Files.FileColumns.RELATIVE_PATH} LIKE ?"
+        }
+        val selectionArgs = OBSERVED_RELATIVE_PATHS.map { "$it%" }.toTypedArray()
 
         contentResolver.query(
             MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),
